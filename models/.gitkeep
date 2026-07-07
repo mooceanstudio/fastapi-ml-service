@@ -1,0 +1,3 @@
+# This directory holds serialized model artifacts produced by scripts/train.py.
+# The .joblib files themselves are gitignored; regenerate them with:
+#     python -m scripts.train

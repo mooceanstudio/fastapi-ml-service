@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.git/
+.gitignore
+tests/
+models/*.joblib
+.env
+.env.*
+*.md
+!README.md
+.DS_Store
