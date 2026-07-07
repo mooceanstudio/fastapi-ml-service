@@ -3,7 +3,7 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.139-009688)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9-F7931E)
-![Tests](https://img.shields.io/badge/tests-19%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-36%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 A production-style **machine-learning inference microservice**. It trains a
@@ -48,7 +48,7 @@ reports its own **health, model provenance, and latency metrics**.
 | **Observability** | `/metrics` reports request counts, prediction outcomes, and latency percentiles |
 | **Ops** | `/health` liveness/readiness probe; structured logging |
 | **Delivery** | Multi-stage Dockerfile that trains the model at build time; pinned requirements |
-| **Testing** | 19 pytest cases driving the real HTTP stack via `TestClient` |
+| **Testing** | 36 pytest cases: end-to-end HTTP tests plus unit tests for the scoring and metrics logic |
 
 ---
 
@@ -60,7 +60,8 @@ month-to-month contracts, electronic-check payment, high monthly charges, and
 frequent support tickets increase churn; long tenure, multi-year contracts, and
 dependents reduce it), so the model learns genuine, explainable signal.
 
-Held-out performance on 20,000 samples (seed 42):
+Held-out performance on a 20,000-sample dataset (seed 42), with 20% (4,000
+records) reserved for evaluation:
 
 | Metric | Score |
 | --- | --- |
@@ -250,8 +251,9 @@ file). Everything has a sensible default.
 pytest
 ```
 
-The suite trains a small but genuine model once per session in a temporary
-directory, then drives the real API through FastAPI's `TestClient`. It covers:
+The end-to-end suite trains a small but genuine model once per session in a
+temporary directory, then drives the real API through FastAPI's `TestClient`; a
+companion unit suite pins down the pure logic in isolation. Together they cover:
 
 - health, both with and without a loaded model;
 - model-info metadata and metric shape;
@@ -260,7 +262,10 @@ directory, then drives the real API through FastAPI's `TestClient`. It covers:
   unknown fields, wrong types → `422`);
 - batch size limits (`413`) and empty batches (`422`);
 - graceful `503` behavior when no model is present;
-- metrics accounting for predictions, latency, and errors.
+- metrics accounting for predictions, latency, and errors;
+- risk-band thresholds, latency-percentile math, and the feature contract.
+
+Run just the fast unit tests with `pytest tests/test_units.py`.
 
 ---
 
@@ -281,7 +286,8 @@ fastapi-ml-service/
 │   └── train.py              # synthetic data + training + evaluation + serialization
 ├── tests/
 │   ├── conftest.py           # fixtures: trains a tiny model, builds test clients
-│   └── test_api.py           # end-to-end API tests
+│   ├── test_api.py           # end-to-end API tests
+│   └── test_units.py         # unit tests for risk bands, metrics, feature schema
 ├── models/                   # serialized artifacts (gitignored)
 ├── Dockerfile                # multi-stage build; trains model at build time
 ├── requirements.txt          # runtime dependencies (pinned)
